@@ -1,59 +1,113 @@
 package com.rewind.app.ui.settings
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.rewind.app.ui.RewindViewModel
-import com.rewind.app.ui.components.*
-import com.rewind.app.utils.*
-import androidx.compose.ui.platform.LocalContext
 import com.rewind.app.domain.models.*
+import com.rewind.app.ui.MainViewModel
+import com.rewind.app.ui.Nav
+import com.rewind.app.ui.components.*
+import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsScreen(vm: RewindViewModel, s: AppSettings, onBack: () -> Unit, onMessage: (String) -> Unit) {
+fun SettingsScreen(vm: MainViewModel, s: AppSettings, nav: Nav) {
     var dialog by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val repo = vm.c.settings
     val ctx = LocalContext.current
     val version = remember { try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName } catch (e: Exception) { "?" } }
 
-    Column(Modifier.fillMaxSize()) {
-        ScreenHeader("הגדרות", leading = { IconButton(onClick = onBack) { Icon(RewindIcons.Back, "חזרה") } })
-        LazyColumn(contentPadding = PaddingValues(16.dp)) {
-            item {
-                RewindCard(Modifier.fillMaxWidth()) {
-                    SettingRow("מצב תצוגה", s.themeMode.label) { dialog = "theme" }
-                    SettingRow("שפת ממשק", "עברית") { onMessage("שפות נוספות יתווספו בשלב הבא") }
-                    SettingRow("תדירות סריקה", s.scanInterval.label) { dialog = "scan" }
-                    SettingRow("מגבלת אחסון", "${s.storageLimitGb} GB") { dialog = "limit" }
-                    SettingRow("גרסאות לשמירה לכל קובץ", s.versionsToKeep.toString()) { dialog = "keep" }
-                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("התראות", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                        Switch(checked = s.notifications, onCheckedChange = { vm.setNotifications(it) })
-                    }
-                }
+    LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { BackHeader("הגדרות", null, nav.back) }
+        item {
+            RewindCard(Modifier.fillMaxWidth()) {
+                SectionTitle("תצוגה")
+                SettingRow("מצב תצוגה", s.themeMode.label) { dialog = "theme" }
+                SettingRow("שפת ממשק", "עברית") { dialog = "lang" }
             }
-            item {
-                Spacer(Modifier.height(12.dp))
-                RewindCard(Modifier.fillMaxWidth()) {
-                    Text("מידע על האפליקציה", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(4.dp))
-                    Text("REWIND, מכונת הזמן של הקבצים. פועלת ללא אינטרנט, ללא שרתים וללא שירותי ענן.", style = MaterialTheme.typography.bodyMedium)
-                    Spacer(Modifier.height(8.dp))
-                    Text("גרסה: $version", color = MaterialTheme.colorScheme.primary)
-                }
+        }
+        item {
+            RewindCard(Modifier.fillMaxWidth()) {
+                SectionTitle("סריקה")
+                SettingRow("תדירות סריקה", s.scanInterval.label) { dialog = "scan" }
+                Text(
+                    "Android אינו מבטיח שעה מדויקת: הסריקה התקופתית עשויה להידחות בגלל חיסכון בסוללה. " +
+                        "לכן מחיקה מזוהה בסריקה הבאה ולא ברגע שהתרחשה. תמיד אפשר להריץ סריקה ידנית.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                TextButton(onClick = { vm.scanAll(deep = true) }) { Text("בדיקה מעמיקה עכשיו (Hash לכל הקבצים)") }
+            }
+        }
+        item {
+            RewindCard(Modifier.fillMaxWidth()) {
+                SectionTitle("אחסון וגרסאות")
+                SettingRow("מגבלת נפח לארכיון", limitLabel(s.storageLimitMb)) { dialog = "limit" }
+                SettingRow("גרסאות לשמירה לכל קובץ", "${s.versionsPerFile}") { dialog = "keep" }
+                SettingRow("כמה זמן לשמור גרסאות", if (s.retentionDays == 0) "ללא הגבלה" else "${s.retentionDays} ימים") { dialog = "retention" }
+                SettingRow("גודל קובץ מרבי לשמירת עותק", "${s.maxFileSizeMb}MB") { dialog = "maxfile" }
+                Text(
+                    "גרסאות וקבצים שסומנו כחשובים, וגרסאות שבנקודות שחזור, תמיד מוגנים מניקוי. הניקוי מתבצע רק אחרי שאישרת את הרשימה.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                TextButton(onClick = { nav.open("storage") }) { Text("ניהול נפח, ניקוי ובדיקת תקינות ארכיון") }
+            }
+        }
+        item {
+            RewindCard(Modifier.fillMaxWidth()) {
+                SectionTitle("נתונים")
+                TextButton(onClick = { nav.open("backups") }) { Text("גיבוי וייצוא נתונים") }
+                TextButton(onClick = { dialog = "reset" }) { Text("שחזור הגדרות ברירת מחדל") }
+            }
+        }
+        item {
+            RewindCard(Modifier.fillMaxWidth()) {
+                Text("מידע על האפליקציה", fontWeight = FontWeight.SemiBold)
+                Text(
+                    "REWIND, מכונת הזמן של הקבצים. פועלת ללא אינטרנט (אין לה הרשאת רשת בכלל), ללא שרתים, ללא חשבון וללא מעקב. " +
+                        "כל הנתונים והעותקים נשמרים רק במכשיר. האפליקציה רואה רק תיקיות שבחרת.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text("גרסה: $version", color = MaterialTheme.colorScheme.primary)
             }
         }
     }
+
     when (dialog) {
-        "theme" -> ChoiceDialog("מצב תצוגה", ThemeMode.entries, s.themeMode, { it.label }, { vm.setTheme(it) }) { dialog = null }
-        "scan" -> ChoiceDialog("תדירות סריקה", ScanInterval.entries, s.scanInterval, { it.label }, { vm.setScanInterval(it) }) { dialog = null }
-        "limit" -> ChoiceDialog("מגבלת אחסון", listOf(1, 2, 5, 10, 20, 50), s.storageLimitGb, { "$it GB" }, { vm.setStorageLimit(it) }) { dialog = null }
-        "keep" -> ChoiceDialog("גרסאות לשמירה", listOf(3, 5, 10, 20, 50), s.versionsToKeep, { it.toString() }, { vm.setVersionsToKeep(it) }) { dialog = null }
+        "theme" -> ChoiceDialog("מצב תצוגה", ThemeMode.entries, s.themeMode, { it.label }, { scope.launch { repo.setThemeMode(it) } }) { dialog = null }
+        "lang" -> ChoiceDialog("שפת ממשק", listOf("עברית"), "עברית", { it }, { }) { dialog = null }
+        "scan" -> ChoiceDialog("תדירות סריקה", ScanInterval.entries, s.scanInterval, { it.label }, { scope.launch { repo.setScanInterval(it) } }) { dialog = null }
+        "limit" -> {
+            val presets = listOf(250, 500, 1024, 2048)
+            ChoiceDialog(
+                "מגבלת נפח", presets + -1, if (s.storageLimitMb in presets) s.storageLimitMb else -1,
+                { if (it == -1) "מותאם אישית…" else limitLabel(it) },
+                { v ->
+                    if (v == -1) {
+                        dialog = "limit_custom"
+                    } else {
+                        scope.launch { repo.setStorageLimitMb(v) }
+                    }
+                    Unit
+                }
+            ) { if (dialog == "limit") dialog = null }
+        }
+        "limit_custom" -> NumberInputDialog("מגבלה מותאמת (MB)", "MB", s.storageLimitMb, 50..500_000, { v -> scope.launch { repo.setStorageLimitMb(v) } }) { dialog = null }
+        "keep" -> ChoiceDialog("גרסאות לכל קובץ", listOf(3, 5, 10, 20, 50, 100), s.versionsPerFile, { "$it" }, { scope.launch { repo.setVersionsPerFile(it) } }) { dialog = null }
+        "retention" -> ChoiceDialog(
+            "כמה זמן לשמור גרסאות", listOf(0, 7, 30, 90, 180, 365), s.retentionDays,
+            { if (it == 0) "ללא הגבלה" else "$it ימים" }, { scope.launch { repo.setRetentionDays(it) } }
+        ) { dialog = null }
+        "maxfile" -> ChoiceDialog("גודל קובץ מרבי", listOf(10, 50, 100, 250, 500, 1024), s.maxFileSizeMb, { "${it}MB" }, { scope.launch { repo.setMaxFileSizeMb(it) } }) { dialog = null }
+        "reset" -> ConfirmDialog(
+            "לשחזר הגדרות ברירת מחדל?", "ההגדרות יחזרו לברירת המחדל. תיקיות, גרסאות והיסטוריה לא ייפגעו.", "שחזר",
+            { scope.launch { repo.reset(); vm.notify("ההגדרות שוחזרו לברירת המחדל") } }, { dialog = null }
+        )
     }
 }
+
+private fun limitLabel(mb: Int): String = if (mb >= 1024 && mb % 1024 == 0) "${mb / 1024}GB" else "${mb}MB"

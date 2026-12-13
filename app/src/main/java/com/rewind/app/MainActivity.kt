@@ -5,18 +5,28 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.rewind.app.ui.LocalAppContainer
+import com.rewind.app.ui.MainViewModel
 import com.rewind.app.ui.RewindApp
-import com.rewind.app.ui.RewindViewModel
-import com.rewind.app.ui.RewindViewModelFactory
 
 class MainActivity : ComponentActivity() {
-    private val vm: RewindViewModel by viewModels {
-        RewindViewModelFactory((application as RewindApplication).container)
+    private val container get() = (application as RewindApplication).container
+
+    private val vm: MainViewModel by viewModels {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = MainViewModel(container) as T
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { RewindApp(vm) }
+        setContent {
+            CompositionLocalProvider(LocalAppContainer provides container) { RewindApp(vm) }
+        }
     }
 }
