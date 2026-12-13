@@ -17,7 +17,15 @@ data class AppSettings(
     /** כמה ימים לשמור גרסאות. 0 = ללא הגבלת זמן. */
     val retentionDays: Int = 0,
     /** קבצים גדולים מזה נבדקים (Hash) אך לא נשמר להם עותק. */
-    val maxFileSizeMb: Int = 100
+    val maxFileSizeMb: Int = 100,
+    /** דילוג על קבצים זמניים (tmp, part, crdownload ועוד): מאיץ סריקה ומונע גרסאות מיותרות. */
+    val skipTempFiles: Boolean = true,
+    /** דילוג על קבצים נסתרים (שמתחילים בנקודה). */
+    val skipHiddenFiles: Boolean = false,
+    /** קבצים גדולים מזה מדולגים לגמרי בסריקה (ללא Hash). 0 = כבוי. מאיץ סריקה משמעותית. */
+    val skipAboveMb: Int = 0,
+    /** סריקה אוטומטית רק בזמן טעינה (חוסך סוללה). */
+    val scanOnlyWhenCharging: Boolean = false
 ) {
     val storageLimitBytes: Long get() = storageLimitMb.toLong() * 1024L * 1024L
     val maxFileSizeBytes: Long get() = maxFileSizeMb.toLong() * 1024L * 1024L

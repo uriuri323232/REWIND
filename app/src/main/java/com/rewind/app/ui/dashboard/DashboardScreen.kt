@@ -41,7 +41,7 @@ fun DashboardScreen(vm: MainViewModel, settings: AppSettings, nav: Nav) {
             ScreenHeader(
                 title = "REWIND", subtitle = "מכונת הזמן של הקבצים",
                 leading = { LogoMark(44.dp); Spacer(Modifier.width(12.dp)) },
-                trailing = { IconButton(onClick = { nav.open("settings") }) { Icon(RewindIcons.Settings, "הגדרות") } }
+                trailing = { Row { TextButton(onClick = { nav.open("guide") }) { Text("מדריך") }; IconButton(onClick = { nav.open("settings") }) { Icon(RewindIcons.Settings, "הגדרות") } } }
             )
         }
         progress?.let { p -> item { ScanProgressCard(p, vm::cancelScan, pad) } }

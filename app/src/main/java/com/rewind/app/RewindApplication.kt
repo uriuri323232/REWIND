@@ -54,8 +54,8 @@ class AppContainer(context: Context) {
         }
         // התזמון התקופתי תמיד תואם להגדרה השמורה.
         appScope.launch {
-            settings.settings.map { it.scanInterval }.distinctUntilChanged().collect {
-                ScanScheduler.applyInterval(appContext, it)
+            settings.settings.map { it.scanInterval to it.scanOnlyWhenCharging }.distinctUntilChanged().collect { (interval, charging) ->
+                ScanScheduler.applyInterval(appContext, interval, charging)
             }
         }
     }

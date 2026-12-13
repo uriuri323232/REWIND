@@ -85,6 +85,19 @@ class ScanEngine(
         val deletedCandidates = ArrayList<Pair<FileRecord, MonitoredFolder>>()
         val pendingEvents = ArrayList<TimelineEvent>()
 
+        fun isIgnored(e: FolderManager.DocEntry): Boolean {
+            val name = e.name
+            if (settings.skipAboveMb > 0 && e.size > settings.skipAboveMb.toLong() * 1024L * 1024L) return true
+            if (settings.skipHiddenFiles && name.startsWith(".")) return true
+            if (settings.skipTempFiles) {
+                val n = name.lowercase()
+                if (n.startsWith("~$") || n.endsWith("~") || n == "thumbs.db" || n == ".ds_store" || n == "desktop.ini") return true
+                val ext = n.substringAfterLast('.', "")
+                if (ext in TEMP_EXT) return true
+            }
+            return false
+        }
+
         fun checkCancel() { if (cancelFlag.get()) throw UserCancelledException() }
 
         fun event(type: EventType, desc: String, rec: FileRecord? = null, folder: MonitoredFolder? = null, fileName: String? = null, fileId: Long? = null) {
@@ -233,6 +246,7 @@ class ScanEngine(
                     lastPublish = t
                     _progress.value = ScanProgress("בודק קבצים", folder.name, index + 1, count, i, entries.size, e.name)
                 }
+                if (isIgnored(e)) continue
                 val rec = existing[e.relativePath]
                 if (rec != null && rec.status == FileStatus.ACTIVE && !deep && rec.sha256 != null &&
                     rec.size == e.size && rec.lastModified == e.lastModified
@@ -450,5 +464,6 @@ class ScanEngine(
     companion object {
         /** מקום שנשאר תמיד פנוי במכשיר, כדי שהארכיון לא ימלא את האחסון עד הסוף. */
         const val DISK_RESERVE = 200L * 1024 * 1024
+        val TEMP_EXT = setOf("tmp", "temp", "part", "crdownload", "download", "partial", "swp", "lock", "bak~")
     }
 }

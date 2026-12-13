@@ -70,7 +70,7 @@ object ScanScheduler {
         WorkManager.getInstance(context).enqueueUniqueWork(MANUAL_WORK, ExistingWorkPolicy.APPEND_OR_REPLACE, req)
     }
 
-    fun applyInterval(context: Context, interval: ScanInterval) {
+    fun applyInterval(context: Context, interval: ScanInterval, chargingOnly: Boolean = false) {
         val wm = WorkManager.getInstance(context)
         if (interval == ScanInterval.MANUAL) {
             wm.cancelUniqueWork(PERIODIC_WORK)
@@ -79,6 +79,7 @@ object ScanScheduler {
         val constraints = Constraints.Builder()
             .setRequiresBatteryNotLow(true)
             .setRequiresStorageNotLow(true)
+            .setRequiresCharging(chargingOnly)
             .build()
         val req = PeriodicWorkRequestBuilder<ScanWorker>(interval.hours, TimeUnit.HOURS)
             .setConstraints(constraints)

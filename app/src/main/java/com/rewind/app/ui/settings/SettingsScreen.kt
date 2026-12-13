@@ -12,6 +12,7 @@ import com.rewind.app.domain.models.*
 import com.rewind.app.ui.MainViewModel
 import com.rewind.app.ui.Nav
 import com.rewind.app.ui.components.*
+import com.rewind.app.ui.guide.CreditBanner
 import kotlinx.coroutines.launch
 
 @Composable
@@ -24,6 +25,12 @@ fun SettingsScreen(vm: MainViewModel, s: AppSettings, nav: Nav) {
 
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { BackHeader("הגדרות", null, nav.back) }
+        item {
+            RewindCard(Modifier.fillMaxWidth(), onClick = { nav.open("guide") }) {
+                Text("📖 מדריך שימוש", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("איך מתחילים, איך משחזרים קובץ, ומה כל אפשרות עושה", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         item {
             RewindCard(Modifier.fillMaxWidth()) {
                 SectionTitle("תצוגה")
@@ -40,6 +47,10 @@ fun SettingsScreen(vm: MainViewModel, s: AppSettings, nav: Nav) {
                         "לכן מחיקה מזוהה בסריקה הבאה ולא ברגע שהתרחשה. תמיד אפשר להריץ סריקה ידנית.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                ToggleRow("דלג על קבצים זמניים (מהיר יותר)", s.skipTempFiles) { scope.launch { repo.setSkipTempFiles(it) } }
+                ToggleRow("סריקה אוטומטית רק בזמן טעינה", s.scanOnlyWhenCharging) { scope.launch { repo.setScanOnlyWhenCharging(it) } }
+                SettingRow("דלג על קבצים גדולים מ…", if (s.skipAboveMb == 0) "כבוי" else "${s.skipAboveMb}MB") { dialog = "skipabove" }
+                ToggleRow("דלג על קבצים נסתרים", s.skipHiddenFiles) { scope.launch { repo.setSkipHiddenFiles(it) } }
                 TextButton(onClick = { vm.scanAll(deep = true) }) { Text("בדיקה מעמיקה עכשיו (Hash לכל הקבצים)") }
             }
         }
@@ -75,6 +86,7 @@ fun SettingsScreen(vm: MainViewModel, s: AppSettings, nav: Nav) {
                 Text("גרסה: $version", color = MaterialTheme.colorScheme.primary)
             }
         }
+        item { CreditBanner() }
     }
 
     when (dialog) {
@@ -103,6 +115,7 @@ fun SettingsScreen(vm: MainViewModel, s: AppSettings, nav: Nav) {
             { if (it == 0) "ללא הגבלה" else "$it ימים" }, { scope.launch { repo.setRetentionDays(it) } }
         ) { dialog = null }
         "maxfile" -> ChoiceDialog("גודל קובץ מרבי", listOf(10, 50, 100, 250, 500, 1024), s.maxFileSizeMb, { "${it}MB" }, { scope.launch { repo.setMaxFileSizeMb(it) } }) { dialog = null }
+        "skipabove" -> ChoiceDialog("דלג על קבצים גדולים מ…", listOf(0, 100, 250, 500, 1024, 2048), s.skipAboveMb, { if (it == 0) "כבוי (בודק הכול)" else "${it}MB" }, { scope.launch { repo.setSkipAboveMb(it) } }) { dialog = null }
         "reset" -> ConfirmDialog(
             "לשחזר הגדרות ברירת מחדל?", "ההגדרות יחזרו לברירת המחדל. תיקיות, גרסאות והיסטוריה לא ייפגעו.", "שחזר",
             { scope.launch { repo.reset(); vm.notify("ההגדרות שוחזרו לברירת המחדל") } }, { dialog = null }
@@ -111,3 +124,11 @@ fun SettingsScreen(vm: MainViewModel, s: AppSettings, nav: Nav) {
 }
 
 private fun limitLabel(mb: Int): String = if (mb >= 1024 && mb % 1024 == 0) "${mb / 1024}GB" else "${mb}MB"
+
+@Composable
+private fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}

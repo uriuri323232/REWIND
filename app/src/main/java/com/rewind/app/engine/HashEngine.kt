@@ -8,7 +8,7 @@ import java.security.MessageDigest
 
 /** חישוב SHA-256 בזרם, במקטעים. קובץ גדול לעולם לא נטען כולו לזיכרון. */
 object HashEngine {
-    const val BUFFER = 64 * 1024
+    const val BUFFER = 256 * 1024
 
     suspend fun sha256(input: InputStream, onChunk: (suspend () -> Unit)? = null): String {
         val md = MessageDigest.getInstance("SHA-256")

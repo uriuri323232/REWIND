@@ -26,6 +26,8 @@ import com.rewind.app.ui.components.OperationDialog
 import com.rewind.app.ui.components.RewindIcons
 import com.rewind.app.ui.dashboard.DashboardScreen
 import com.rewind.app.ui.folders.FoldersScreen
+import com.rewind.app.ui.guide.GuideScreen
+import com.rewind.app.ui.guide.CreditBanner
 import com.rewind.app.ui.restore.RestoreScreen
 import com.rewind.app.ui.settings.SettingsScreen
 import com.rewind.app.ui.storage.StorageScreen
@@ -80,6 +82,8 @@ private fun SplashScreen() {
         Text("REWIND", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(6.dp))
         Text("כל שינוי נשמר. תמיד אפשר לחזור.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(28.dp))
+        CreditBanner(Modifier.padding(horizontal = 32.dp))
     }
 }
 
@@ -133,6 +137,7 @@ private fun MainScaffold(vm: MainViewModel, settings: AppSettings) {
             composable("restore") { RestoreScreen(vm, actions) }
             composable("backups") { BackupsScreen(actions) }
             composable("storage") { StorageScreen(vm, settings, actions) }
+            composable("guide") { GuideScreen(actions) }
             composable("settings") { SettingsScreen(vm, settings, actions) }
             composable("file/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) {
                 FileDetailScreen(it.arguments?.getLong("id") ?: 0L, actions)

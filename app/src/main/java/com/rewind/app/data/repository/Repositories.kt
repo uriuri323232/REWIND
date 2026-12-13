@@ -94,6 +94,10 @@ class SettingsRepository(private val context: Context) {
         val perFile = intPreferencesKey("versions_per_file")
         val retention = intPreferencesKey("retention_days")
         val maxFile = intPreferencesKey("max_file_size_mb")
+        val skipTemp = booleanPreferencesKey("skip_temp_files")
+        val skipHidden = booleanPreferencesKey("skip_hidden_files")
+        val skipAbove = intPreferencesKey("skip_above_mb")
+        val charging = booleanPreferencesKey("scan_only_charging")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -104,7 +108,11 @@ class SettingsRepository(private val context: Context) {
             storageLimitMb = p[K.limitMb] ?: d.storageLimitMb,
             versionsPerFile = p[K.perFile] ?: d.versionsPerFile,
             retentionDays = p[K.retention] ?: d.retentionDays,
-            maxFileSizeMb = p[K.maxFile] ?: d.maxFileSizeMb
+            maxFileSizeMb = p[K.maxFile] ?: d.maxFileSizeMb,
+            skipTempFiles = p[K.skipTemp] ?: d.skipTempFiles,
+            skipHiddenFiles = p[K.skipHidden] ?: d.skipHiddenFiles,
+            skipAboveMb = p[K.skipAbove] ?: d.skipAboveMb,
+            scanOnlyWhenCharging = p[K.charging] ?: d.scanOnlyWhenCharging
         )
     }
 
@@ -114,5 +122,9 @@ class SettingsRepository(private val context: Context) {
     suspend fun setVersionsPerFile(n: Int) { context.dataStore.edit { it[K.perFile] = n } }
     suspend fun setRetentionDays(d: Int) { context.dataStore.edit { it[K.retention] = d } }
     suspend fun setMaxFileSizeMb(mb: Int) { context.dataStore.edit { it[K.maxFile] = mb } }
+    suspend fun setSkipTempFiles(v: Boolean) { context.dataStore.edit { it[K.skipTemp] = v } }
+    suspend fun setSkipHiddenFiles(v: Boolean) { context.dataStore.edit { it[K.skipHidden] = v } }
+    suspend fun setSkipAboveMb(mb: Int) { context.dataStore.edit { it[K.skipAbove] = mb } }
+    suspend fun setScanOnlyWhenCharging(v: Boolean) { context.dataStore.edit { it[K.charging] = v } }
     suspend fun reset() { context.dataStore.edit { it.clear() } }
 }
